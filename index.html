@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日运势 · 塔罗星座命盘</title>
+<!--
+  干净版 · 零外部依赖
+  - 不加载任何 CDN / JS 库
+  - 不发起任何网络请求（无 fetch / XHR / 外链图片）
+  - 所有结果由「日期种子 + 本地算法」生成，同一天结果稳定
+  - 仅供娱乐
+-->
+<style>
+  :root{
+    --bg:#1A1033; --bg-deep:#0e0a1f; --gold:#C8A951; --gold-lt:#f8dc4a;
+    --panel:rgba(255,255,255,.045); --line:rgba(200,169,81,.28);
+    --txt:#f3ede2; --muted:#a89bc4; --purple:#a18bff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%;background:var(--bg-deep);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:22px 16px 40px}
+
+  header{text-align:center;margin-bottom:20px}
+  .logo{width:64px;height:64px;margin:0 auto 12px;border:1px solid var(--gold);
+    border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:30px;color:var(--gold-lt);
+    box-shadow:0 0 24px rgba(200,169,81,.25),inset 0 0 18px rgba(200,169,81,.12)}
+  h1{font-size:21px;font-weight:500;letter-spacing:3px;
+    background:linear-gradient(90deg,#f8dc4a,#C8A951,#f8dc4a);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:12px;color:var(--muted);margin-top:6px;letter-spacing:1px}
+  .date-line{font-size:12px;color:var(--gold);margin-top:8px;opacity:.85}
+
+  .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:5px;margin-bottom:18px}
+  .tab{flex:1;text-align:center;padding:10px 0;font-size:13px;color:var(--muted);
+    border-radius:10px;cursor:pointer;transition:.25s}
+  .tab.on{color:#1A1033;background:linear-gradient(135deg,#f8dc4a,#C8A951);font-weight:500}
+
+  .panel{display:none;animation:fade .4s ease}
+  .panel.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:18px;margin-bottom:14px;backdrop-filter:blur(6px)}
+  .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .card-t{font-size:15px;color:var(--gold-lt);letter-spacing:1px}
+  .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);
+    padding:3px 9px;border-radius:20px}
+
+  .wu-xing{text-align:center;padding:6px 0 4px}
+  .wx-orb{width:110px;height:110px;margin:0 auto 12px;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:38px;border:2px solid currentColor;
+    box-shadow:0 0 30px currentColor,inset 0 0 22px rgba(255,255,255,.08)}
+  .wx-orb small{font-size:12px;letter-spacing:2px;margin-top:4px;opacity:.9}
+  .wx-name{font-size:17px;color:var(--gold-lt);margin-bottom:6px}
+  .wx-desc{font-size:13px;color:var(--muted);line-height:1.7}
+
+  .dims{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .dim{background:rgba(0,0,0,.18);border-radius:12px;padding:12px}
+  .dim-n{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .stars-row{color:var(--gold-lt);font-size:15px;letter-spacing:2px}
+  .stars-row .off{color:rgba(255,255,255,.15)}
+
+  .yiji{display:flex;gap:12px;margin-top:16px}
+  .yj{flex:1;border-radius:12px;padding:12px;text-align:center}
+  .yj.yi{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.25)}
+  .yj.ji{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.22)}
+  .yj b{display:block;font-size:12px;margin-bottom:6px}
+  .yj.yi b{color:#7ee2a8}.yj.ji b{color:#f89a9a}
+  .yj span{font-size:13px}
+
+  .sign{text-align:center;font-size:14px;color:var(--gold-lt);line-height:1.9;
+    padding:14px 10px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+
+  .tarot-stage{min-height:230px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .card-face{width:96px;height:150px;border-radius:10px;cursor:pointer;perspective:600px}
+  .card-inner{width:100%;height:100%;position:relative;transition:transform .7s;
+    transform-style:preserve-3d}
+  .card-face.flipped .card-inner{transform:rotateY(180deg)}
+  .side{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border:1px solid var(--gold);padding:8px;text-align:center}
+  .back{background:repeating-linear-gradient(45deg,#2a1b52,#2a1b52 8px,#342363 8px,#342363 16px);
+    color:var(--gold);font-size:26px}
+  .front{background:#1A1033;transform:rotateY(180deg);border-color:var(--gold-lt)}
+  .front .ico{font-size:30px;margin-bottom:6px}
+  .front .nm{font-size:12px;color:var(--gold-lt);line-height:1.3}
+  .front .rv{font-size:10px;color:var(--muted);margin-top:4px}
+
+  .btn{width:100%;padding:13px;border:none;border-radius:12px;font-size:14px;
+    background:linear-gradient(135deg,#f8dc4a,#C8A951);color:#1A1033;font-weight:500;
+    cursor:pointer;letter-spacing:1px}
+  .btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold);font-weight:400}
+  .btn:active{opacity:.8}
+  .row{display:flex;gap:10px;margin-top:12px}
+
+  .area-tabs{display:flex;gap:5px;margin:-4px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .area-tab{flex:1;text-align:center;padding:7px 0;font-size:12px;color:var(--muted);
+    border-radius:8px;cursor:pointer;transition:.2s}
+  .area-tab.on{background:rgba(200,169,81,.15);color:var(--gold-lt)}
+  .tr-card{margin:12px 0;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+  .tr-card:last-child{border-bottom:none}
+  .tr-h{font-size:15px;color:var(--gold-lt);margin-bottom:3px}
+  .tr-key{font-size:11px;color:var(--muted);margin-bottom:10px}
+  .tr-sec{font-size:13px;line-height:1.85;margin:9px 0}
+  .tr-sec b{color:var(--gold);font-weight:500}
+  .tr-adv{background:rgba(200,169,81,.08);border-left:2px solid var(--gold);
+    padding:9px 12px;border-radius:0 8px 8px 0;font-size:13px;color:var(--gold-lt);line-height:1.7;margin-top:10px}
+  .tr-sum{background:rgba(161,139,255,.08);border:1px solid rgba(161,139,255,.3);
+    border-radius:12px;padding:14px;margin-top:16px;font-size:13px;line-height:1.9;color:#d9d0f5}
+
+  .zod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .zod{padding:10px 2px;text-align:center;border-radius:10px;border:1px solid var(--line);
+    background:rgba(0,0,0,.15);cursor:pointer;transition:.2s}
+  .zod.on{border-color:var(--gold-lt);background:rgba(200,169,81,.12)}
+  .zod .i{font-size:20px;color:var(--gold-lt)}
+  .zod .n{font-size:11px;color:var(--muted);margin-top:2px}
+
+  .coin{width:56px;height:56px;margin:4px auto 10px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#f8dc4a,#8a6d1f);
+    display:flex;align-items:center;justify-content:center;font-size:24px;color:#1A1033}
+
+  .birth-row{display:flex;gap:8px;align-items:center;justify-content:center}
+  .birth-row select{flex:1;min-width:0;padding:11px 6px;border-radius:10px;text-align:center;
+    background:rgba(0,0,0,.25);color:var(--gold-lt);border:1px solid var(--line);
+    font-size:14px;appearance:none;-webkit-appearance:none}
+  .birth-row select option{background:#1A1033;color:var(--txt)}
+  .birth-label{font-size:13px;color:var(--muted);margin-bottom:12px;text-align:center}
+  .me-head{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px}
+  .me-sign{font-size:46px;color:var(--gold-lt);line-height:1}
+  .me-title{text-align:left}
+  .me-title b{display:block;font-size:18px;color:var(--gold-lt);font-weight:500}
+  .me-title span{font-size:12px;color:var(--muted)}
+  .life-num{width:70px;height:70px;margin:6px auto;border-radius:50%;
+    border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;
+    font-size:30px;color:var(--gold-lt);box-shadow:0 0 20px rgba(200,169,81,.2)}
+  .me-tip{text-align:center;font-size:13px;color:var(--muted);line-height:1.8;margin:10px 0}
+
+  .disclaimer{text-align:center;font-size:11px;color:var(--muted);
+    margin-top:22px;line-height:1.7;opacity:.8}
+
+  .modal{display:none;position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.85);
+    align-items:center;justify-content:center;flex-direction:column;padding:20px}
+  .modal.on{display:flex}
+  .modal img{width:100%;max-width:340px;border-radius:12px}
+  .modal p{color:var(--muted);font-size:12px;margin-top:14px;text-align:center}
+  .modal .btn{width:200px;margin-top:14px}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo">✦</div>
+    <h1>每日运势</h1>
+    <div class="sub">塔罗 · 星座 · 专属命盘</div>
+    <div class="date-line" id="dateLine"></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" data-p="me">专属命盘</div>
+    <div class="tab" data-p="tr">塔罗抽牌</div>
+    <div class="tab" data-p="zo">星座运势</div>
+  </div>
+
+  <!-- 塔罗 -->
+  <div class="panel" id="p-tr">
+    <div class="card">
+      <div class="card-h"><span class="card-t">塔罗抽牌</span><span class="tag">静心默念你的问题</span></div>
+      <div class="tarot-stage" id="trStage"></div>
+      <div class="card" id="trResult" style="display:none;margin-top:14px">
+        <div class="area-tabs" id="trAreas">
+          <div class="area-tab on" data-a="all">综合</div>
+          <div class="area-tab" data-a="career">事业</div>
+          <div class="area-tab" data-a="love">感情</div>
+          <div class="area-tab" data-a="money">财运</div>
+        </div>
+        <div id="trText"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="trDraw">洗牌抽一张</button>
+      <button class="btn ghost" id="trThree">抽三张</button>
+    </div>
+    <button class="btn ghost" id="trShare" style="margin-top:10px">生成牌面分享卡</button>
+  </div>
+
+  <!-- 星座 -->
+  <div class="panel" id="p-zo">
+    <div class="card">
+      <div class="card-h"><span class="card-t">选择星座</span><span class="tag">今日运势</span></div>
+      <div class="zod-grid" id="zodGrid"></div>
+    </div>
+    <div class="card" id="zoCard">
+      <div class="coin" id="zoCoin">✦</div>
+      <div class="wx-name" id="zoName"></div>
+      <div class="dims" id="zoDims"></div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.8;margin-top:14px" id="zoTip"></div>
+      <div class="yiji">
+        <div class="yj yi"><b>幸运色</b><span id="zoColor"></span></div>
+        <div class="yj ji"><b>幸运数</b><span id="zoNum"></span></div>
+      </div>
+    </div>
+    <button class="btn" id="zoShare">生成星座分享卡</button>
+  </div>
+
+  <!-- 专属命盘 -->
+  <div class="panel on" id="p-me">
+    <div class="card">
+      <div class="card-h"><span class="card-t">专属命盘</span><span class="tag">输入生日生成</span></div>
+      <div class="birth-label">选择你的出生日期，生成属于你的专属内容</div>
+      <div class="birth-row">
+        <select id="meYear"></select>
+        <select id="meMonth"></select>
+        <select id="meDay"></select>
+      </div>
+      <button class="btn" id="meGen" style="margin-top:14px">生成我的命盘</button>
+    </div>
+    <div class="card" id="meResult" style="display:none">
+      <div class="wu-xing">
+        <div class="wx-orb" id="meWxOrb"></div>
+        <div class="wx-name" id="meWxName"></div>
+        <div class="wx-desc" id="meWxDesc"></div>
+      </div>
+      <div class="me-head" style="margin-top:18px">
+        <div class="me-sign" id="meSign">✦</div>
+        <div class="me-title"><b id="meZod"></b><span id="meMeta"></span></div>
+      </div>
+      <div class="life-num" id="meLife"></div>
+      <div class="me-tip" id="meLifeTip"></div>
+      <div class="dims" id="meDims"></div>
+      <div class="yiji">
+        <div class="yj yi"><b>宜</b><span id="meYi"></span></div>
+        <div class="yj ji"><b>忌</b><span id="meJi"></span></div>
+      </div>
+      <div class="sign" style="margin-top:14px" id="meSignTxt"></div>
+    </div>
+    <button class="btn ghost" id="meShare" style="display:none">生成专属分享卡</button>
+  </div>
+
+  <div class="disclaimer">本内容由随机算法生成，仅供娱乐消遣<br>请相信科学，切勿迷信</div>
+</div>
+
+<div class="modal" id="modal">
+  <img id="shareImg" alt="运势分享卡">
+  <p>长按图片保存到相册，或分享给朋友</p>
+  <button class="btn" id="modalClose">关闭</button>
+</div>
+
+<script>
+/* ============ 日期种子随机（同一天结果稳定） ============ */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const pick=(rng,arr)=>arr[Math.floor(rng()*arr.length)];
+
+/* ============ 数据 ============ */
+const WUXING={
+  金:{c:'#e8d9a0',g:'金',d:'主收敛与锐利。今日宜果断决策，行事有章法，锋芒内敛反能成事。'},
+  木:{c:'#7ee2a8',g:'木',d:'主生发与成长。今日适合开启新计划，顺势而为，贵在坚持。'},
+  水:{c:'#7cc6f5',g:'水',d:'主流动与智慧。今日宜灵活变通，以柔克刚，多听有益建议。'},
+  火:{c:'#f89a6a',g:'火',d:'主热情与行动。今日精力旺盛，宜主动出击，注意控制情绪。'},
+  土:{c:'#d8b98a',g:'土',d:'主承载与稳定。今日宜踏实积累，稳中求进，忌急于求成。'}
+};
+const YI=['出行','会友','签约','学习','整理','早睡','冥想','祈福','投资','面试'];
+const JI=['争执','熬夜','冲动消费','拖延','口舌','远行','冒险','暴饮暴食'];
+const SIGN=['心之所向，素履以往。','守静笃，万物并作。','机会总在转角处等你。','慢下来，才能走得更远。','今日种下的因，来日方长的果。','星光不问赶路人，时光不负有心人。','保持热爱，奔赴山海。','凡事预则立，不预则废。'];
+
+const TAROT=[
+  {n:'愚者',i:'🃏',up:'新的开始、冒险、自由',rev:'鲁莽、逃避现实',key:'起点 · 勇气 · 未知',
+   deep:'你正站在一段旅程的起点。放下已知的确定，以赤子之心走向未知——重要的不是终点，而是迈出第一步的勇气。',
+   deepRev:'逆位的愚者提醒你：自由与逃避只差一线。是否在用"随性"掩盖对承诺的恐惧？先看清脚下，再谈远方。',
+   advice:'允许自己试错，但别把鲁莽当勇敢。',
+   love:['一段新鲜关系正在萌芽，保持开放但别急着定义。','暧昧不明、回避承诺，需要坦诚面对真实需求。'],
+   career:['适合转岗、创业或接手全新项目，灵活是最大优势。','盲目跳槽、缺乏规划，先做足功课再行动。'],
+   money:['新机会出现，可小额尝试，忌孤注一掷。','冲动消费或投机，守好钱袋子。']},
+  {n:'魔术师',i:'✨',up:'创造力、行动力、资源齐备',rev:'夸大、欺骗、才能浪费',key:'意志 · 创造 · 掌控',
+   deep:'你手握实现目标所需的一切工具。这张牌说：你不是缺少能力，而是还没开始用。专注意志，把想法变成行动。',
+   deepRev:'逆位警示才能被浪费，或有人在用话术包装空壳。检查资源是否被高估，动机是否纯粹。',
+   advice:'把想法落成一个今天就能做的具体动作。',
+   love:['魅力在线，主动表达能推进关系。','甜言蜜语需甄别，看清对方真实意图。'],
+   career:['创意与执行力俱佳，适合主导项目、展示成果。','眼高手低或过度包装，用结果说话更可靠。'],
+   money:['资源与机会齐备，适合启动副业或谈判。','谨防夸大收益的邀约，做足尽调。']},
+  {n:'女祭司',i:'🌙',up:'直觉、内在智慧、倾听',rev:'忽视直觉、隐瞒真相',key:'直觉 · 静默 · 内在',
+   deep:'答案不在外面，在你心里。这张牌邀请你停下向外追问，倾听那个早已知道答案的内在声音。',
+   deepRev:'逆位提示你正忽视内心的警告，或某段关系里有未说破的隐瞒。被遮蔽的真相需要被看见。',
+   advice:'安静独处片刻，记录下脑海里第一个浮现的念头。',
+   love:['直觉敏锐，别急着表态，先观察。','有隐瞒或自我欺骗，坦诚是唯一出路。'],
+   career:['适合研究、分析、幕后运筹，暂缓对外扩张。','信息不透明，决策前务必多方求证。'],
+   money:['按兵不动，等待更清晰的信号。','别轻信小道消息，警惕背后的隐藏动机。']},
+  {n:'皇后',i:'👑',up:'丰饶、滋养、创造',rev:'过度依赖、停滞',key:'丰盛 · 滋养 · 生发',
+   deep:'这是收获与丰饶的牌。你付出的滋养正在结出果实，同时也提醒你：照顾他人的同时别忘了滋养自己。',
+   deepRev:'逆位指向过度付出或创造力停滞。当给予变成消耗，需要先补满自己的杯子。',
+   advice:'给自己一段不被打扰的滋养时间。',
+   love:['关系进入温润丰盈期，适合经营与深化。','付出失衡，需重新划定边界。'],
+   career:['项目开花结果，团队氛围融洽，利于创意落地。','停滞或过度承担，适当放手。'],
+   money:['财务稳定增长，已有投入开始回报。','收支失衡，警惕为他人买单。']},
+  {n:'皇帝',i:'🏛',up:'权威、秩序、责任',rev:'专断、失控',key:'结构 · 纪律 · 责任',
+   deep:'这张牌讲秩序与担当。以清晰的规则和坚固的结构支撑局面，真正的权威来自自律，而非控制他人。',
+   deepRev:'逆位可能是专断失控，也可能是缺乏担当。检查你是否在用强硬掩盖不安。',
+   advice:'为一个混乱的领域建立清晰规则。',
+   love:['关系需要稳定框架与明确承诺。','控制欲过强，或以"为你好"行支配之实。'],
+   career:['适合建立制度、明确权责，领导力被认可。','管理失序或刚愎自用，需听取反馈。'],
+   money:['稳健理财、长期规划见效。','财务纪律松散，需强制储蓄。']},
+  {n:'教皇',i:'📿',up:'传统、指引、信念',rev:'教条、盲从',key:'传承 · 信念 · 指引',
+   deep:'你可能需要回到经过验证的方法，或寻求一位真正有智慧的引路人。传统不是束缚，而是前人踩过的路。',
+   deepRev:'逆位提醒：别盲从权威，也别用教条框住自己。规则为人服务，不是反过来。',
+   advice:'找到一位值得信任的前辈，问一个具体问题。',
+   love:['关系趋向传统与承诺，谈未来有结果。','被"应该怎样"绑架，需忠于自己的感受。'],
+   career:['遵循流程与规范更顺，适合学习认证。','墨守成规，错过更优路径。'],
+   money:['稳健保守策略更合适。','别盲目跟风所谓"权威推荐"。']},
+  {n:'恋人',i:'💞',up:'结合、选择、价值观一致',rev:'犹豫、失衡、错误选择',key:'结合 · 选择 · 价值',
+   deep:'这是关于选择的牌。真正的结合建立在价值观一致之上——你选的不只是当下，更是你愿意成为的那个人。',
+   deepRev:'逆位指向选择困难、价值冲突或关系失衡。逃避选择本身就是一种选择。',
+   advice:'把两个选项背后的价值观写下来，答案会浮现。',
+   love:['关系有深度契合的可能，适合认真承诺。','三方纠葛或价值分歧，需诚实面对。'],
+   career:['合作谈判顺利，找到志同道合的伙伴。','团队价值冲突，或与合作方理念不合。'],
+   money:['合伙投资需确认彼此目标一致。','别在信息不全时做重大财务决定。']},
+  {n:'战车',i:'🏇',up:'意志、前进、胜利',rev:'方向迷失、急躁',key:'意志 · 冲刺 · 胜利',
+   deep:'目标清晰，意志坚定，你正全速前进。这张牌说：胜利属于能驾驭内在冲突、朝一个方向持续用力的人。',
+   deepRev:'逆位提示方向迷失或用力过猛。速度不等于进展，先确认你在往哪儿开。',
+   advice:'为接下来的行动设定一个可量化的目标。',
+   love:['主动推进关系，进展明显。','过于强势或急于求成，需放慢节奏。'],
+   career:['冲刺期，适合争取、竞赛、拿下关键项目。','目标不清或内耗，先统一方向。'],
+   money:['积极布局，短期有回报。','别因急躁追涨杀跌。']},
+  {n:'力量',i:'🦁',up:'勇气、温柔、自制',rev:'自我怀疑、软弱',key:'勇气 · 柔韧 · 自制',
+   deep:'真正的力量是温柔的。以柔克刚、以耐心驯服本能，你比自己以为的更有韧性。',
+   deepRev:'逆位是自我怀疑与内在消耗。你不需要变得强硬，只需要重新相信自己。',
+   advice:'面对那个让你退缩的事，用耐心而非蛮力再试一次。',
+   love:['以包容化解摩擦，关系更有韧性。','因不安全感而猜疑，需重建信任。'],
+   career:['能扛住压力，适合处理棘手的人际关系。','自我怀疑影响发挥，寻求支持。'],
+   money:['长期坚持的理财纪律见效。','别因短期波动动摇策略。']},
+  {n:'隐士',i:'🕯',up:'独处、内省、寻求真理',rev:'孤立、逃避人群',key:'独处 · 内省 · 求索',
+   deep:'暂时退后，是为了更清楚地看见。这张牌邀请你进入独处，在与自己相处中获得真正答案。',
+   deepRev:'逆位提示独处变成了孤立，反省变成逃避。适当向外界伸出援手。',
+   advice:'留一段不带手机的独处时间，与自己对话。',
+   love:['需要个人空间，不宜逼迫。','自我封闭，关系因疏远而降温。'],
+   career:['适合深耕、研究、独立作业。','闭门造车，需与团队重新连接。'],
+   money:['保守观望，少动为宜。','因封闭信息而错失机会。']},
+  {n:'命运之轮',i:'🎡',up:'转机、循环、时来运转',rev:'停滞、错失时机',key:'转机 · 循环 · 时机',
+   deep:'轮子转动，时机正在改变。有些事不在你控制之内，但你能选择如何回应——顺势而为，比硬抗更聪明。',
+   deepRev:'逆位是停滞或错失。检查你是否在等待一个不会再来的完美时机。',
+   advice:'抓住眼前那个"差不多"的机会，别等完美。',
+   love:['关系出现转机，顺其自然有惊喜。','时机未到或重复旧模式，需打破循环。'],
+   career:['行业或岗位出现变动，顺势可上台阶。','错过窗口期，需重新蓄力。'],
+   money:['财运轮转，把握阶段性机会。','别在低谷恐慌性操作。']},
+  {n:'正义',i:'⚖️',up:'公正、真相、因果',rev:'偏见、不公',key:'公正 · 真相 · 因果',
+   deep:',天平衡量的是事实与责任。这张牌说：种什么因得什么果，清醒地为自己所做负责，结果自然公正。',
+   deepRev:'逆位指向偏见、不公或逃避责任。看清事实，别为不公找借口。',
+   advice:'把事实与情绪分开，只看证据做判断。',
+   love:['关系趋于理性平衡，适合谈清楚权益。','一方付出失衡，或旧账未清。'],
+   career:['考核、谈判、法律事务倾向有利结果。','需防偏颇决策或权责不清。'],
+   money:['账目清晰、按规则办事更稳妥。','警惕不合约或隐性成本。']},
+  {n:'倒吊人',i:'🙃',up:'换位思考、等待、牺牲',rev:'无谓付出、拖延',key:'换位 · 暂停 · 洞见',
+   deep:'换个角度看，世界完全不同。这张牌的暂停不是浪费——当你愿意倒过来想，会看见之前看不见的解法。',
+   deepRev:'逆位是拖延或无谓牺牲。你的付出若换不来成长，就该重新评估。',
+   advice:'把问题从"我该怎么办"换成"局中人会怎么看"。',
+   love:['需换位理解对方，暂缓推进反而有利。','单方面牺牲或僵持，关系失衡。'],
+   career:['换思路、跨部门视角能破局。','长期停滞，付出与回报不匹配。'],
+   money:['暂缓投资，以时间换空间。','别为沉没成本继续投入。']},
+  {n:'死神',i:'🦋',up:'结束、转变、重生',rev:'抗拒改变、停滞不前',key:'终结 · 蜕变 · 新生',
+   deep:'结束不是毁灭，而是为新生长腾出空间。这张牌从不温柔，但它诚实：有些东西必须真正结束，你才能往前走。',
+   deepRev:'逆位是抓着过去不放。你抗拒的结束，恰恰是困住你的根源。',
+   advice:'列出一件你一直拖着没结束的事，本周做了断。',
+   love:['旧模式结束，才有新关系的空间。','拖着不分手、不愿改变，关系僵死。'],
+   career:['岗位或项目终结，是转型的契机。','抗拒变革，被时代甩在后面。'],
+   money:['结束低效投入，止损即盈利。','舍不得割肉，损失扩大。']},
+  {n:'节制',i:'🏺',up:'平衡、耐心、融合',rev:'极端、失衡',key:'平衡 · 调和 · 耐心',
+   deep:'两张杯中的水来回倾倒，找到恰好的配比。这张牌讲中庸与融合——不极端、不急躁，让不同力量各归其位。',
+   deepRev:'逆位是失衡与极端。生活里某个维度正在过量或不足，需要重新调配。',
+   advice:'找出生活中最失衡的一项，小幅调整，别求剧变。',
+   love:['关系磨合渐入佳境，包容见效。','冷热不均或一方过度迁就。'],
+   career:['团队配合顺畅，适合协调类工作。','资源分配失衡，需重新统筹。'],
+   money:['收支平衡、资产配置合理。','过度节俭或过度消费，都需纠偏。']},
+  {n:'恶魔',i:'😈',up:'欲望、执念、束缚',rev:'挣脱束缚、觉醒',key:'欲望 · 束缚 · 执念',
+   deep:'锁链是松的，你却没走——这张牌照见那些自我强加的束缚：名利、习惯、依赖。看清它，是挣脱的第一步。',
+   deepRev:'逆位是觉醒的开始。你正在意识到什么在困住自己，改变已经发生。',
+   advice:'诚实说出那个你明知不好却放不下的东西。',
+   love:['关系中有占有欲或依赖，需警惕。','开始挣脱不健康的关系模式。'],
+   career:['被高薪或惯性困在不合适的岗位。','看清束缚，准备跳出舒适区。'],
+   money:['消费欲与债务累积，需警惕。','开始摆脱冲动消费，财务回暖。']},
+  {n:'高塔',i:'🗼',up:'突变、危机、旧结构崩塌',rev:'延迟的危机、抗拒变革',key:'突变 · 崩塌 · 觉醒',
+   deep:'闪电击碎旧塔，看似灾难，实则摧毁了不再坚固的虚假结构。危机来得急，却让真相曝光、地基重建。',
+   deepRev:'逆位是延迟的崩塌或抗拒改变。你能感到裂缝在扩大，主动拆除好过被动坍塌。',
+   advice:'别修补早已裂开的地基，主动重构。',
+   love:['突发冲突揭开真相，关系面临重塑。','拖延的问题终将爆发，宜早沟通。'],
+   career:['突发变动或项目重组，危机中有转机。','隐患累积，主动变革优于被动。'],
+   money:['意外支出或市场剧震，需应急储备。','风险被忽视，及时止损。']},
+  {n:'星星',i:'⭐',up:'希望、疗愈、灵感',rev:'失望、信念动摇',key:'希望 · 疗愈 · 灵感',
+   deep:'暴风雨后的夜空，星星重新亮起。这张牌带来疗愈与希望——你已走过最难的部分，允许自己慢慢愈合。',
+   deepRev:'逆位是信念动摇与失望。希望感暂时黯淡，但它并未消失，只是被疲惫遮住。',
+   advice:'记录三件今天让你感到微小希望的事。',
+   love:['关系进入疗愈期，真诚沟通有效。','失望累积，需重建信任。'],
+   career:['灵感涌现，适合长期规划与创作。','信心不足，回到最初的热爱。'],
+   money:['财务状况改善，未来可期。','别因短期失望否定长期策略。']},
+  {n:'月亮',i:'🌕',up:'潜意识、直觉、迷雾渐清',rev:'困惑、误解、不安',key:'潜意识 · 迷雾 · 直觉',
+   deep:'月光下一切都影影绰绰。这张牌说：你看到的不一定是真相，恐惧常被投射成幻象。相信直觉，但先确认事实。',
+   deepRev:'逆位是迷雾渐散、误解澄清，也可能是对不安的压抑。给混沌一点时间，它会自己清晰。',
+   advice:'把让你不安的事写下来，区分"事实"和"想象"。',
+   love:['暧昧与误解并存，别急于下结论。','误会冰释，或压抑的情绪浮现。'],
+   career:['信息不明朗，暂缓重大决策。','真相渐显，局势趋于清晰。'],
+   money:['看不清的风险，宜保守。','信息逐渐明朗，可重新评估。']},
+  {n:'太阳',i:'☀️',up:'喜悦、成功、活力',rev:'过度乐观、短暂阴霾',key:'喜悦 · 成功 · 活力',
+   deep:'最光明的一张牌。清晰、温暖、充满生命力——你正处在少有的顺畅时刻，尽情享受，也记得分享这份光。',
+   deepRev:'逆位是过度乐观或短暂阴影。成功仍在，只是别被喜悦冲昏头，留意被忽略的细节。',
+   advice:'把你的好状态用在一件重要但一直拖延的事上。',
+   love:['关系明朗热烈，适合公开与庆祝。','小摩擦或期待过高，别苛求完美。'],
+   career:['表现亮眼，成果被看见，适合争取机会。','别因顺境掉以轻心。'],
+   money:['财运亨通，是收获期。','乐观之余留好安全垫。']},
+  {n:'审判',i:'📯',up:'觉醒、召唤、重新评估',rev:'自我批判、逃避',key:'觉醒 · 召唤 · 革新',
+   deep:'号角响起，是回应内心召唤的时刻。这张牌关于重新评估过往、听见真正的使命，然后带着经验重生。',
+   deepRev:'逆位是对自我批判的沉溺或逃避召唤。你在等一个许可，但没人会来给你。',
+   advice:'问自己：如果不用考虑别人眼光，我会选什么？',
+   love:['关系面临重新定义，适合谈深层承诺。','翻旧账或逃避沟通，需放下评判。'],
+   career:['适合转型、回应新使命，过往经验派上用场。','自我怀疑，错失召唤。'],
+   money:['重新评估资产配置，做长期调整。','别在自我否定中做决定。']},
+  {n:'世界',i:'🌍',up:'圆满、完成、新阶段',rev:'未完待续、缺乏收尾',key:'圆满 · 完成 · 整合',
+   deep:'一个循环完整收束。你走过的路终于连成整体，值得庆祝，也标志着下一阶段的开始——结束即新的起点。',
+   deepRev:'逆位是差临门一脚或未真正收尾。检查还有什么没做完、没放下。',
+   advice:'为已经完成的事办一个小小的仪式，然后开启下一步。',
+   love:['关系稳定圆满，适合承诺与长期规划。','悬而未决，需要给关系一个交代。'],
+   career:['项目收官、目标达成，可承接更大舞台。','收尾不彻底，影响下一步。'],
+   money:['投资周期完成，收益落袋。','别在收官前功亏一篑。']}
+];
+const ZOD=[
+  ['♈','白羊座','火'],['♉','金牛座','土'],['♊','双子座','风'],['♋','巨蟹座','水'],
+  ['♌','狮子座','火'],['♍','处女座','土'],['♎','天秤座','风'],['♏','天蝎座','水'],
+  ['♐','射手座','火'],['♑','摩羯座','土'],['♒','水瓶座','风'],['♓','双鱼座','水']
+];
+const SHENGXIAO=['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+const ZOD_RANGE=[[1,20],[2,19],[3,21],[4,20],[5,21],[6,21],[7,23],[8,23],[9,23],[10,24],[11,22],[12,22]];
+const LIFE_TIP={1:'独立、开创，天生领导者，适合走自己的路。',2:'温和、善协调，重视关系，是团队的粘合剂。',3:'表达力强、富有创意，天生带着感染力。',4:'务实、稳健，靠积累和纪律成就事业。',5:'热爱自由、好奇心强，适应变化是你的天赋。',6:'有责任感、懂得关怀，是值得信赖的伙伴。',7:'善于思考探索，追求内在的答案与真理。',8:'有进取心和掌控力，具备商业头脑。',9:'包容、有理想，心怀大局，乐于奉献。'};
+const COLORS=['#f8dc4a','#7ee2a8','#7cc6f5','#f89a6a','#c8a951','#a18bff','#f4b0ec','#4dd9c0'];
+const ZOTIP=['适合主动出击，机会偏向有准备的人。','人际运佳，一句好话能带来意外收获。','注意细节，今天适合把积压的事收尾。','情绪敏感，给自己留一点独处时间。','财运小涨，但别被一时冲动带偏。','沟通顺畅，适合谈合作与表达想法。'];
+const DIMN=['事业','财运','感情','健康'];
+
+/* ============ 星空背景 ============ */
+(function(){const c=document.getElementById('stars'),x=c.getContext('2d');let s=[];
+  function init(){c.width=innerWidth;c.height=innerHeight;s=Array.from({length:90},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.4+.3,a:Math.random(),v:(Math.random()*.02+.005)}))}
+  function draw(){x.clearRect(0,0,c.width,c.height);s.forEach(p=>{p.a+=p.v;if(p.a>1||p.a<0)p.v*=-1;x.globalAlpha=Math.abs(p.a);x.fillStyle='#f8dc4a';x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(draw)}
+  init();addEventListener('resize',init);draw()})();
+
+/* ============ 通用渲染 ============ */
+function starStr(n){return '★'.repeat(n)+'<span class="off">'+'★'.repeat(5-n)+'</span>'}
+document.getElementById('dateLine').textContent=todayKey()+' · 每日运势由日期算法生成';
+
+/* ============ 塔罗 ============ */
+let lastCards=[];
+function renderCards(list){
+  const st=document.getElementById('trStage');st.innerHTML='';
+  list.forEach(i=>{const t=TAROT[i];const el=document.createElement('div');el.className='card-face';
+    el.innerHTML=`<div class="card-inner"><div class="side back">✦</div><div class="side front"><div class="ico">${t.i}</div><div class="nm">${t.n}</div><div class="rv"></div></div></div>`;
+    el.onclick=()=>{if(el.classList.contains('flipped'))return;el.classList.add('flipped');
+      const reversed=lastCards._rev[i];
+      el.querySelector('.rv').textContent=reversed?'逆位':'正位';
+      showTarotText();};st.appendChild(el)});
+}
+function drawTarot(n){
+  const r=mulberry32(hashStr(todayKey()+'-tarot-'+Date.now()));
+  const idx=[];while(idx.length<n){const i=Math.floor(r()*TAROT.length);if(!idx.includes(i))idx.push(i)}
+  lastCards=idx;lastCards._rev={};idx.forEach(i=>lastCards._rev[i]=r()<.35);
+  document.getElementById('trResult').style.display='none';
+  renderCards(idx);
+}
+let trArea='all';
+function showTarotText(){
+  const flipped=[...document.querySelectorAll('.card-face.flipped')].length;
+  if(flipped<lastCards.length)return;
+  document.getElementById('trResult').style.display='block';
+  const areaNames={all:'综合',career:'事业',love:'感情',money:'财运'};
+  const posName=['过去','现在','未来'];
+  const body=lastCards.map((idx,k)=>{
+    const t=TAROT[idx],rev=lastCards._rev[idx];
+    const is3=lastCards.length===3;
+    let s=`<div class="tr-card">`;
+    s+=`<div class="tr-h">${t.i} ${t.n} · ${rev?'逆位':'正位'}${is3?' <span style="font-size:11px;color:var(--muted)">（'+posName[k]+'）</span>':''}</div>`;
+    s+=`<div class="tr-key">${t.key}</div>`;
+    s+=`<div class="tr-sec"><b>核心解读　</b>${rev?t.deepRev:t.deep}</div>`;
+    if(trArea!=='all'){
+      const txt=t[trArea][rev?1:0];
+      s+=`<div class="tr-sec"><b>${areaNames[trArea]}面向　</b>${txt}</div>`;
+    }
+    s+=`<div class="tr-adv">✦ 行动建议：${t.advice}</div>`;
+    s+=`</div>`;
+    return s;
+  }).join('');
+  let sum='';
+  if(lastCards.length===3){
+    const revN=lastCards.filter(i=>lastCards._rev[i]).length;
+    const tone=revN===0?'三张牌能量同向，形成一股清晰的合力——你正走在一条顺畅的路上，放手去做。'
+      :revN===1?'主基调明确，但有一处卡点需要你正视。处理好那一环，整体就会打通。'
+      :'逆位偏多，说明内在阻力大于外在机会。先向内清理，别急着向外推进。';
+    const chain=lastCards.map(i=>TAROT[i].key.split(' · ')[0]).join(' → ');
+    sum=`<div class="tr-sum"><b style="color:var(--gold-lt)">牌阵综合解读</b><br>${tone}<br><span style="color:var(--muted)">脉络：${chain}</span><br>把「过去」当作经验，把「现在」当作着力点，让「未来」成为方向——三张牌不是预言，而是一张可选的地图。</div>`;
+  }
+  document.getElementById('trText').innerHTML=body+sum;
+}
+document.getElementById('trDraw').onclick=()=>drawTarot(1);
+document.getElementById('trThree').onclick=()=>drawTarot(3);
+document.querySelectorAll('.area-tab').forEach(t=>t.onclick=()=>{
+  trArea=t.dataset.a;
+  document.querySelectorAll('.area-tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  if(lastCards.length&&[...document.querySelectorAll('.card-face.flipped')].length===lastCards.length)showTarotText();
+});
+
+/* ============ 星座 ============ */
+let curZod=0;
+(function(){
+  const g=document.getElementById('zodGrid');
+  ZOD.forEach((z,i)=>{const e=document.createElement('div');e.className='zod'+(i===0?' on':'');
+    e.innerHTML=`<div class="i">${z[0]}</div><div class="n">${z[1]}</div>`;
+    e.onclick=()=>{curZod=i;[...g.children].forEach(c=>c.classList.remove('on'));e.classList.add('on');renderZod()};g.appendChild(e)});
+  renderZod();
+})();
+function renderZod(){
+  const r=mulberry32(hashStr(todayKey()+'-zod-'+curZod)),z=ZOD[curZod];
+  document.getElementById('zoCoin').textContent=z[0];
+  document.getElementById('zoName').textContent=z[1]+' · '+['低迷','平稳','小吉','吉','大吉'][Math.floor(r()*5)];
+  document.getElementById('zoDims').innerHTML=DIMN.map(n=>`<div class="dim"><div class="dim-n">${n}</div><div class="stars-row">${starStr(2+Math.floor(r()*4))}</div></div>`).join('');
+  document.getElementById('zoTip').textContent=pick(r,ZOTIP);
+  document.getElementById('zoColor').textContent=pick(r,['金','翠绿','天蓝','珊瑚橘','丁香紫']);
+  document.getElementById('zoNum').textContent=1+Math.floor(r()*9);
+}
+
+/* ============ 分享卡（本地 canvas，不上传） ============ */
+function makeShare(kind){
+  const c=document.createElement('canvas');c.width=750;c.height=1200;const x=c.getContext('2d');
+  const bg=x.createLinearGradient(0,0,0,1200);bg.addColorStop(0,'#1A1033');bg.addColorStop(1,'#0e0a1f');
+  x.fillStyle=bg;x.fillRect(0,0,750,1200);
+  x.strokeStyle='rgba(200,169,81,.4)';x.lineWidth=3;x.strokeRect(30,30,690,1140);
+  x.textAlign='center';x.fillStyle='#f8dc4a';
+  x.font='28px sans-serif';x.fillText('✦  每 日 运 势  ✦',375,130);
+  x.fillStyle='#a89bc4';x.font='20px sans-serif';x.fillText(todayKey(),375,175);
+  let lines=[];
+  if(kind==='tr'){
+    const i=lastCards.length?lastCards[0]:Math.floor(Math.random()*TAROT.length);
+    const rev=lastCards.length&&lastCards._rev[i];
+    lines=['今日塔罗指引',TAROT[i].i+' '+TAROT[i].n+(rev?' 逆位':''),TAROT[i].key];
+  }else if(kind==='me'){
+    if(!meData){alert('请先生成命盘');return}
+    lines=[meData.sign+' '+meData.zod,meData.shengxiao+'年 · '+meData.wx+'命 · 生命数字'+meData.life,'愿你星光相伴'];
+  }else{
+    const z=ZOD[curZod];lines=[z[0]+' '+z[1],'今日运势','愿你星光相伴'];
+  }
+  x.fillStyle='#f3ede2';
+  lines.forEach((l,i)=>{x.font=(i===0?'bold 46px':'30px')+' sans-serif';x.fillText(l,375,400+i*130)});
+  x.fillStyle='#C8A951';x.font='24px sans-serif';x.fillText('—— 仅供娱乐 ——',375,1080);
+  const url=c.toDataURL('image/png');
+  document.getElementById('shareImg').src=url;document.getElementById('modal').classList.add('on');
+}
+document.getElementById('trShare').onclick=()=>makeShare('tr');
+document.getElementById('zoShare').onclick=()=>makeShare('zo');
+document.getElementById('meShare').onclick=()=>makeShare('me');
+document.getElementById('modalClose').onclick=()=>document.getElementById('modal').classList.remove('on');
+
+/* ============ 专属命盘（生日算法，全部本地） ============ */
+let meData=null;
+function calcZodiac(m,d){return d<ZOD_RANGE[m-1][1]?(m+8)%12:(m+9)%12}   // 返回 ZOD 索引
+function calcShengxiao(y){return SHENGXIAO[((y-4)%12+12)%12]}            // 4年为鼠年
+function calcLife(y,m,d){let n=y+m+d;while(n>9)n=String(n).split('').reduce((a,b)=>a+ +b,0);return n}
+function calcBaziWuxing(y){const gan=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'][(y-4)%10];
+  return ({甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'})[gan]}
+
+(function(){
+  const y=document.getElementById('meYear'),m=document.getElementById('meMonth'),d=document.getElementById('meDay');
+  const cur=new Date();
+  for(let i=cur.getFullYear();i>=1940;i--)y.add(new Option(i+'年',i));
+  for(let i=1;i<=12;i++)m.add(new Option(i+'月',i));
+  for(let i=1;i<=31;i++)d.add(new Option(i+'日',i));
+  y.value=1995;m.value=6;d.value=15;
+  const saved=localStorage.getItem('mf_birth');
+  if(saved){const p=saved.split('-');y.value=p[0];m.value=+p[1];d.value=+p[2];genMe()}
+})();
+
+function genMe(){
+  const yy=+document.getElementById('meYear').value,
+        mm=+document.getElementById('meMonth').value,
+        dd=+document.getElementById('meDay').value;
+  const key=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+  localStorage.setItem('mf_birth',key);
+  const r=mulberry32(hashStr(key+'-me-'+todayKey()));
+  const zi=calcZodiac(mm,dd),z=ZOD[zi],sx=calcShengxiao(yy),life=calcLife(yy,mm,dd);
+  const wx=calcBaziWuxing(yy),w=WUXING[wx];
+  meData={key,zod:z[1],sign:z[0],shengxiao:sx,life,wx,zodText:''};
+  document.getElementById('meSign').textContent=z[0];
+  document.getElementById('meZod').textContent=z[1];
+  document.getElementById('meMeta').textContent=yy+'年出生 · '+sx+'年 · '+wx+'命';
+  document.getElementById('meLife').textContent=life;
+  document.getElementById('meLifeTip').textContent='生命数字 '+life+' · '+LIFE_TIP[life];
+  const orbEl=document.getElementById('meWxOrb');
+  orbEl.style.color=w.c;orbEl.innerHTML=w.g+'<small>本命五行</small>';
+  document.getElementById('meWxName').textContent='本命属'+wx+' · '+wx+'行当令';
+  document.getElementById('meWxDesc').textContent=w.d+' 下方四维运势已结合你的本命五行推演。';
+  document.getElementById('meDims').innerHTML=DIMN.map(n=>`<div class="dim"><div class="dim-n">${n}</div><div class="stars-row">${starStr(2+Math.floor(r()*4))}</div></div>`).join('');
+  document.getElementById('meYi').textContent=pick(r,YI)+' · '+pick(r,YI);
+  document.getElementById('meJi').textContent=pick(r,JI)+' · '+pick(r,JI);
+  const sign=pick(r,SIGN);
+  meData.zodText=sign;
+  document.getElementById('meSignTxt').textContent='【专属签】 '+sign;
+  document.getElementById('meResult').style.display='block';
+  document.getElementById('meShare').style.display='block';
+}
+document.getElementById('meGen').onclick=genMe;
+
+/* ============ Tab 切换 ============ */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');document.getElementById('p-'+t.dataset.p).classList.add('on');
+});
+</script>
+</body>
+</html>
