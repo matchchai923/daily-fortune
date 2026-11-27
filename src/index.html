@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日运势 · 塔罗星座命盘</title>
+<!--
+  版本 v2 · 本地 iztro 增强版
+  - 唯一本地依赖：iztro.min.js（紫微斗数排盘库，MIT）
+  - 不发起任何网络请求（无 fetch / XHR / 外链图片 / CDN）
+  - 默认生日走轻量算法；补全时辰+性别后，可选启用 iztro 真排盘
+  - 仅供娱乐
+-->
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo">✦</div>
+    <h1>每日运势</h1>
+    <div class="sub">塔罗 · 星座 · 专属命盘</div>
+    <div class="date-line" id="dateLine"></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" data-p="me">专属命盘</div>
+    <div class="tab" data-p="tr">塔罗抽牌</div>
+    <div class="tab" data-p="zo">星座运势</div>
+  </div>
+
+  <!-- 塔罗 -->
+  <div class="panel" id="p-tr">
+    <div class="card">
+      <div class="card-h"><span class="card-t">塔罗抽牌</span><span class="tag">静心默念你的问题</span></div>
+      <div class="tarot-stage" id="trStage"></div>
+      <div class="card" id="trResult" style="display:none;margin-top:14px">
+        <div class="area-tabs" id="trAreas">
+          <div class="area-tab on" data-a="all">综合</div>
+          <div class="area-tab" data-a="career">事业</div>
+          <div class="area-tab" data-a="love">感情</div>
+          <div class="area-tab" data-a="money">财运</div>
+        </div>
+        <div id="trText"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="trDraw">洗牌抽一张</button>
+      <button class="btn ghost" id="trThree">抽三张</button>
+    </div>
+    <button class="btn ghost" id="trShare" style="margin-top:10px">生成牌面分享卡</button>
+  </div>
+
+  <!-- 星座 -->
+  <div class="panel" id="p-zo">
+    <div class="card">
+      <div class="card-h"><span class="card-t">选择星座</span><span class="tag">今日运势</span></div>
+      <div class="zod-grid" id="zodGrid"></div>
+    </div>
+    <div class="card" id="zoCard">
+      <div class="coin" id="zoCoin">✦</div>
+      <div class="wx-name" id="zoName"></div>
+      <div class="dims" id="zoDims"></div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.8;margin-top:14px" id="zoTip"></div>
+      <div class="yiji">
+        <div class="yj yi"><b>幸运色</b><span id="zoColor"></span></div>
+        <div class="yj ji"><b>幸运数</b><span id="zoNum"></span></div>
+      </div>
+    </div>
+    <button class="btn" id="zoShare">生成星座分享卡</button>
+  </div>
+
+  <!-- 专属命盘 -->
+  <div class="panel on" id="p-me">
+    <div class="card">
+      <div class="card-h"><span class="card-t">专属命盘</span><span class="tag">输入生日生成</span></div>
+      <div class="birth-label">选择你的出生日期，生成属于你的专属内容</div>
+      <div class="birth-row">
+        <select id="meYear"></select>
+        <select id="meMonth"></select>
+        <select id="meDay"></select>
+      </div>
+      <div class="opt-toggle" id="meOptToggle">✦ 进阶：补全时辰与性别，解锁紫微真盘 ▾</div>
+      <div class="opt-box" id="meOptBox">
+        <div class="opt-row"><label>性别</label>
+          <select id="meGender"><option value="女">女</option><option value="男">男</option></select></div>
+        <div class="opt-row"><label>时辰</label>
+          <select id="meHour"></select></div>
+        <div class="opt-hint">不知道时辰可留空，仍用生日生成。<br>时辰越准确，紫微命盘越贴近本人。</div>
+      </div>
+      <button class="btn" id="meGen" style="margin-top:14px">生成我的命盘</button>
+    </div>
+    <div class="card" id="meResult" style="display:none">
+      <div class="wu-xing">
+        <div class="wx-orb" id="meWxOrb"></div>
+        <div class="wx-name" id="meWxName"></div>
+        <div class="wx-desc" id="meWxDesc"></div>
+      </div>
+      <div class="me-head" style="margin-top:18px">
+        <div class="me-sign" id="meSign">✦</div>
+        <div class="me-title"><b id="meZod"></b><span id="meMeta"></span></div>
+      </div>
+      <div class="life-num" id="meLife"></div>
+      <div class="me-tip" id="meLifeTip"></div>
+      <div class="dims" id="meDims"></div>
+      <div class="yiji">
+        <div class="yj yi"><b>宜</b><span id="meYi"></span></div>
+        <div class="yj ji"><b>忌</b><span id="meJi"></span></div>
+      </div>
+      <div class="sign" style="margin-top:14px" id="meSignTxt"></div>
+      <div class="ziwei-wrap" id="ziweiWrap">
+        <div class="ziwei-title" id="ziweiTitle">✦ 紫微斗数命盘 ✦</div>
+        <div class="bazi-line" id="baziLine"></div>
+        <div class="bazi-meta" id="baziMeta"></div>
+        <div class="ziwei-grid" id="ziweiGrid"></div>
+        <div class="soul-read" id="soulRead"></div>
+
+        <!-- v3 命盘深度 -->
+        <div class="v3-card">
+          <div class="v3-h">命盘深度解读</div>
+          <div class="dep-line" id="depBody"></div>
+          <div class="dep-line" id="depSoul"></div>
+          <div class="tri-grid" id="triGrid"></div>
+        </div>
+
+        <!-- v3 四化飞星 -->
+        <div class="v3-card">
+          <div class="v3-h">四化飞星</div>
+          <div class="v3-sub">化禄=收获 · 化权=掌控 · 化科=名声 · 化忌=执念</div>
+          <div id="mutaYear"></div>
+          <div class="muta-scope" id="mutaDecadal"></div>
+        </div>
+
+        <!-- v3 流年运势 -->
+        <div class="v3-card">
+          <div class="v3-h">流年运势</div>
+          <div class="yr-head" id="yrHead"></div>
+          <div class="yr-grid" id="yrGrid"></div>
+          <div class="v3-sub" id="yrTip" style="margin:10px 0 0"></div>
+        </div>
+      </div>
+    </div>
+    <button class="btn ghost" id="meShare" style="display:none">生成专属分享卡</button>
+  </div>
+
+  <div class="disclaimer">本内容由随机算法生成，仅供娱乐消遣<br>请相信科学，切勿迷信</div>
+</div>
+
+<div class="modal" id="modal">
+  <img id="shareImg" alt="运势分享卡">
+  <p>长按图片保存到相册，或分享给朋友</p>
+  <button class="btn" id="modalClose">关闭</button>
+</div>
+
+<script src="./vendor/iztro.min.js"></script>
+<script src="./js/core.js"></script>
+<script src="./js/data.js"></script>
+<script src="./js/tarot.js"></script>
+<script src="./js/zodiac.js"></script>
+<script src="./js/share.js"></script>
+<script src="./js/ziwei.js"></script>
+<script src="./js/main.js"></script>
+
+</body>
+</html>
