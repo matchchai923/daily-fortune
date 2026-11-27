@@ -15,3 +15,6 @@ desktop.ini
 # 临时文件
 *.tmp
 _live_check.html
+
+# 临时推送助手（含认证逻辑，不入库）
+.askpass.tmp.sh
