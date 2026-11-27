@@ -34,6 +34,7 @@
     <div class="card">
       <div class="card-h"><span class="card-t">塔罗抽牌</span><span class="tag">静心默念你的问题</span></div>
       <div class="tarot-stage" id="trStage"></div>
+      <div class="flip-hint hide" id="trFlipHint">✦ 轻点牌面，翻开看解读</div>
       <div class="card" id="trResult" style="display:none;margin-top:14px">
         <div class="area-tabs" id="trAreas">
           <div class="area-tab on" data-a="all">综合</div>
@@ -74,21 +75,27 @@
   <div class="panel on" id="p-me">
     <div class="card">
       <div class="card-h"><span class="card-t">专属命盘</span><span class="tag">输入生日生成</span></div>
-      <div class="birth-label">选择你的出生日期，生成属于你的专属内容</div>
-      <div class="birth-row">
-        <select id="meYear"></select>
-        <select id="meMonth"></select>
-        <select id="meDay"></select>
+      <div id="meForm">
+        <div class="birth-label">选择你的出生日期，生成属于你的专属内容</div>
+        <div class="birth-row">
+          <select id="meYear"></select>
+          <select id="meMonth"></select>
+          <select id="meDay"></select>
+        </div>
+        <div class="opt-toggle" id="meOptToggle">✦ 进阶：补全时辰与性别，解锁紫微真盘 ▾</div>
+        <div class="opt-box" id="meOptBox">
+          <div class="opt-row"><label>性别</label>
+            <select id="meGender"><option value="女">女</option><option value="男">男</option></select></div>
+          <div class="opt-row"><label>时辰</label>
+            <select id="meHour"></select></div>
+          <div class="opt-hint">不知道时辰可留空，仍用生日生成。<br>时辰越准确，紫微命盘越贴近本人。</div>
+        </div>
+        <button class="btn" id="meGen" style="margin-top:14px">生成我的命盘</button>
       </div>
-      <div class="opt-toggle" id="meOptToggle">✦ 进阶：补全时辰与性别，解锁紫微真盘 ▾</div>
-      <div class="opt-box" id="meOptBox">
-        <div class="opt-row"><label>性别</label>
-          <select id="meGender"><option value="女">女</option><option value="男">男</option></select></div>
-        <div class="opt-row"><label>时辰</label>
-          <select id="meHour"></select></div>
-        <div class="opt-hint">不知道时辰可留空，仍用生日生成。<br>时辰越准确，紫微命盘越贴近本人。</div>
+      <div class="me-sum" id="meSummary" style="display:none">
+        <span class="s-t" id="meSumTxt"></span>
+        <button class="s-e" id="meEdit">修改</button>
       </div>
-      <button class="btn" id="meGen" style="margin-top:14px">生成我的命盘</button>
     </div>
     <div class="card" id="meResult" style="display:none">
       <div class="wu-xing">

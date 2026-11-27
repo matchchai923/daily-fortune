@@ -15,11 +15,13 @@ function drawTarot(n){
   lastCards=idx;lastCards._rev={};idx.forEach(i=>lastCards._rev[i]=r()<.35);
   document.getElementById('trResult').style.display='none';
   renderCards(idx);
+  document.getElementById('trFlipHint').classList.remove('hide');
 }
 let trArea='all';
 function showTarotText(){
   const flipped=[...document.querySelectorAll('.card-face.flipped')].length;
   if(flipped<lastCards.length)return;
+  document.getElementById('trFlipHint').classList.add('hide');
   document.getElementById('trResult').style.display='block';
   const areaNames={all:'综合',career:'事业',love:'感情',money:'财运'};
   const posName=['过去','现在','未来'];

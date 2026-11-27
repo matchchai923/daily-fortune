@@ -138,7 +138,9 @@ function buildZiwei(y,m,d,gender,timeIndex){
       const h=a.horoscope(dateStr);
       const pickArea=n=>{
         const p=h.palace(n,'yearly');
-        return p?{name:p.name,stars:(p.majorStars||[]).map(s=>({name:s.name,mutagen:s.mutagen||''}))}:{name:n,stars:[]};
+        /* p.name 是本命宫名（该位置在先天盘里的名字），
+           请求的 n 才是流年宫名，标签必须用 n，否则会把「流年命宫」错标成「迁移」 */
+        return p?{name:n,origin:p.name,stars:(p.majorStars||[]).map(s=>({name:s.name,mutagen:s.mutagen||''}))}:{name:n,origin:'',stars:[]};
       };
       year={gan:(h.yearly.heavenlyStem||'')+(h.yearly.earthlyBranch||''),
             age:(h.age&&h.age.nominalAge)||0,
@@ -244,9 +246,10 @@ function genMe(){
       const my=zw.muta.year.map(x=>`<div class="muta-row"><span class="muta-chip ${MUTA_BASE[x.type].cls}">${MUTA_BASE[x.type].label}</span><span class="muta-txt">${mutaText(x.star,x.type)}</span></div>`).join('');
       document.getElementById('mutaYear').innerHTML=
         `<div class="yr-head" style="text-align:left;margin-bottom:8px">${zw.muta.yearStem} 年 · 流年四化</div>${my}`;
-      const md=zw.muta.deca.map(x=>`${MUTA_BASE[x.type].label}${x.star}（${MUTA_BASE[x.type].mean}）`).join('　');
+      const md=zw.muta.deca.map(x=>`<div class="muta-row"><span class="muta-chip ${MUTA_BASE[x.type].cls}">${MUTA_BASE[x.type].label}</span><span class="muta-txt"><b>${x.star}</b>　${MUTA_BASE[x.type].mean}</span></div>`).join('');
       document.getElementById('mutaDecadal').innerHTML=
-        `大限 ${zw.muta.decaStem} · ${md}<br>大限管十年，是这一阶段的主旋律；流年管当年，是在这个基调上的起伏。两者合看，才知用力方向。`;
+        `<div class="yr-head" style="text-align:left;margin:0 0 10px">大限 ${zw.muta.decaStem} · 十年主旋律</div>${md}`+
+        `<div class="v3-sub" style="margin-top:10px;text-align:left">大限管十年，是这一阶段的主旋律；流年管当年，是在这个基调上的起伏。两者合看，才知用力方向。</div>`;
     }else{
       document.getElementById('mutaYear').innerHTML='<div class="v3-sub">四化数据暂不可用</div>';
       document.getElementById('mutaDecadal').innerHTML='';
@@ -257,7 +260,8 @@ function genMe(){
       document.getElementById('yrHead').innerHTML=`<b>${zw.year.gan} 年</b> · 虚岁 ${zw.year.age} · 流年四宫速览`;
       document.getElementById('yrGrid').innerHTML=zw.year.areas.map(a=>{
         const body=yearAreaText(a.name,a.stars).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-        return `<div class="yr-item"><div class="yn">${a.name}</div><div class="yt">${body}</div></div>`;
+        const sub=(a.origin&&a.origin!==a.name)?`<span class="yn-sub">本命${a.origin}</span>`:'';
+        return `<div class="yr-item"><div class="yn">流年${a.name}${sub}</div><div class="yt">${body}</div></div>`;
       }).join('');
       document.getElementById('yrTip').textContent='注：流年以立春为界，此处按当前日期推算；星曜亮度与四化已计入，仅供娱乐参考。';
     }else{
@@ -266,7 +270,8 @@ function genMe(){
       document.getElementById('yrTip').textContent='';
     }
 
-    document.getElementById('meMeta').innerHTML=yy+'年出生 · '+sx+'年 · '+zw.zodiac+
+    /* iztro 的 zodiac 就是生肖（与上方 sx 重复），这里应显示星座 sign */
+    document.getElementById('meMeta').innerHTML=yy+'年出生 · '+sx+'年 · '+zw.sign+
       ' <span class="mode-tag">紫微真盘</span>';
     document.getElementById('meWxDesc').textContent=w.d+' 紫微命宫为「'+zw.trait.name+'」，下方四维运势结合本命五行推演。';
   }else{
@@ -290,5 +295,18 @@ function genMe(){
   document.getElementById('meSignTxt').textContent='【专属签】 '+sign;
   document.getElementById('meResult').style.display='block';
   document.getElementById('meShare').style.display='block';
+
+  /* 生成后折叠输入表单，改为一行摘要——避免结果被表单顶到屏幕外 */
+  const hourSel=document.getElementById('meHour');
+  const hourTxt=hourSel.selectedIndex>=0?((hourSel.options[hourSel.selectedIndex].text||'').split(/\s+/)[0]):'';
+  document.getElementById('meSumTxt').textContent=
+    key+' · '+gender+' · '+(ti===null?'仅生日':hourTxt);
+  document.getElementById('meForm').style.display='none';
+  document.getElementById('meSummary').style.display='flex';
 }
 document.getElementById('meGen').onclick=genMe;
+document.getElementById('meEdit').onclick=()=>{
+  document.getElementById('meSummary').style.display='none';
+  document.getElementById('meForm').style.display='block';
+  document.getElementById('p-me').scrollIntoView({block:'start',behavior:'smooth'});
+};

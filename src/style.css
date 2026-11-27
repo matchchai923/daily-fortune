@@ -180,9 +180,10 @@
   /* 流年四宫 */
   .yr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
   .yr-item{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;padding:10px}
-  .yr-item .yn{font-size:10px;color:var(--muted);letter-spacing:1px}
+  .yr-item .yn{font-size:12px;color:var(--gold-lt);letter-spacing:.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .yr-item .yn-sub{font-size:9px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:1px 5px;letter-spacing:0}
   .yr-item .yv{font-size:13px;color:var(--gold-lt);margin-top:4px;line-height:1.5}
-  .yr-item .yt{font-size:11px;color:#d8cbb0;line-height:1.65;margin-top:5px}
+  .yr-item .yt{font-size:12px;color:#d8cbb0;line-height:1.7;margin-top:6px}
   .yr-head{text-align:center;font-size:12px;color:var(--gold-lt);margin-bottom:10px}
   .yr-head b{color:#f8dc4a;font-weight:600}
   /* 四化飞星 */
@@ -208,3 +209,19 @@
   .tri-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
   .tri-item{background:rgba(0,0,0,.2);border-radius:8px;padding:8px;font-size:11px;color:#d8cbb0}
   .tri-item b{color:var(--gold-lt);display:block;font-size:10px;margin-bottom:3px}
+
+  /* --- 生成后折叠表单：一行摘要 --- */
+  .me-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:11px 14px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}
+  .me-sum .s-t{font-size:13px;color:var(--gold-lt);line-height:1.5}
+  .me-sum .s-e{flex:none;font-size:12px;color:var(--gold);background:transparent;
+    border:1px solid rgba(200,169,81,.4);border-radius:16px;padding:5px 13px;cursor:pointer}
+  .me-sum .s-e:active{background:rgba(200,169,81,.12)}
+
+  /* --- 长段落改左对齐，避免中文居中换行参差 --- */
+  .wx-desc{text-align:left}
+  .me-tip{text-align:left}
+
+  /* --- 塔罗翻牌提示 --- */
+  .flip-hint{text-align:center;font-size:12px;color:var(--gold);margin-top:10px;letter-spacing:.5px}
+  .flip-hint.hide{display:none}
